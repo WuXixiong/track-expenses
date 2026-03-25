@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Card
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -49,6 +50,13 @@ fun HomeScreen(
                 title = "本月收入",
                 value = formatCents(uiState.monthlyIncomeInCents),
                 subtitle = "当前来自本月真实汇总",
+            )
+        }
+        item {
+            BudgetCard(
+                budgetInCents = uiState.monthlyBudgetInCents,
+                budgetUsagePercent = uiState.budgetUsagePercent,
+                budgetMessage = uiState.budgetMessage,
             )
         }
         item {
@@ -96,6 +104,37 @@ fun HomeScreen(
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun BudgetCard(
+    budgetInCents: Long,
+    budgetUsagePercent: Int?,
+    budgetMessage: String,
+) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(text = "本月预算", style = MaterialTheme.typography.titleMedium)
+            Text(
+                text = if (budgetInCents > 0) formatCents(budgetInCents) else "未设置",
+                style = MaterialTheme.typography.headlineMedium,
+            )
+            budgetUsagePercent?.let { percent ->
+                LinearProgressIndicator(
+                    progress = { percent.coerceAtMost(100).toFloat() / 100f },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Text(
+                    text = "预算使用 $percent%",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+            Text(text = budgetMessage, style = MaterialTheme.typography.bodyMedium)
         }
     }
 }
