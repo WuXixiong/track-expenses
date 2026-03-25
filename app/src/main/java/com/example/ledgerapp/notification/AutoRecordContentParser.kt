@@ -1,6 +1,7 @@
 package com.example.ledgerapp.notification
 
 import com.example.ledgerapp.common.TransactionType
+import com.example.ledgerapp.data.repository.AutoImportFailureReason
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.security.MessageDigest
@@ -33,25 +34,28 @@ object AutoRecordContentParser {
         Regex("([0-9]+(?:\\.[0-9]{1,2})?)\\s*元"),
     )
 
-    fun parse(
+    fun inspect(
         packageName: String,
         title: String,
         text: String,
         subText: String = "",
         bigText: String = "",
         postTime: Long = System.currentTimeMillis(),
-    ): ParsedAutoRecord? {
-        val rule = supportedRules.firstOrNull { it.packageName == packageName } ?: return null
+    ): AutoRecordInspectionResult {
+        val rule = supportedRules.firstOrNull { it.packageName == packageName }
+            ?: return AutoRecordInspectionResult.Failure("未知来源", AutoImportFailureReason.UNSUPPORTED, title, mergeText(title, text, subText, bigText))
         val mergedText = listOf(title, text, subText, bigText)
             .filter { it.isNotBlank() }
             .joinToString(" | ")
 
         if (mergedText.isBlank()) {
-            return null
+            return AutoRecordInspectionResult.Failure(rule.appName, AutoImportFailureReason.EMPTY_CONTENT, title, mergedText)
         }
 
-        val type = detectType(rule, mergedText) ?: return null
-        val amountInCents = extractAmountInCents(mergedText) ?: return null
+        val type = detectType(rule, mergedText)
+            ?: return AutoRecordInspectionResult.Failure(rule.appName, AutoImportFailureReason.UNKNOWN_DIRECTION, title, mergedText)
+        val amountInCents = extractAmountInCents(mergedText)
+            ?: return AutoRecordInspectionResult.Failure(rule.appName, AutoImportFailureReason.AMOUNT_NOT_FOUND, title, mergedText)
         val summary = buildSummary(title, text, bigText)
         val categoryName = AutoRecordTextClassifier.suggestCategory(type, summary)
         val note = "[${rule.appName} 自动记账] $summary"
@@ -66,16 +70,38 @@ object AutoRecordContentParser {
             ).joinToString("#"),
         )
 
-        return ParsedAutoRecord(
-            sourceApp = rule.appName,
-            type = type,
-            categoryName = categoryName,
-            amountInCents = amountInCents,
-            note = note.take(120),
-            rawSummary = summary.take(200),
-            occurredAt = postTime,
-            fingerprint = fingerprint,
+        return AutoRecordInspectionResult.Success(
+            ParsedAutoRecord(
+                sourceApp = rule.appName,
+                type = type,
+                categoryName = categoryName,
+                amountInCents = amountInCents,
+                note = note.take(120),
+                rawSummary = summary.take(200),
+                occurredAt = postTime,
+                fingerprint = fingerprint,
+            ),
         )
+    }
+
+    fun parse(
+        packageName: String,
+        title: String,
+        text: String,
+        subText: String = "",
+        bigText: String = "",
+        postTime: Long = System.currentTimeMillis(),
+    ): ParsedAutoRecord? {
+        return when (
+            val result = inspect(packageName, title, text, subText, bigText, postTime)
+        ) {
+            is AutoRecordInspectionResult.Success -> result.record
+            is AutoRecordInspectionResult.Failure -> null
+        }
+    }
+
+    fun supportedSourceApp(packageName: String): String? {
+        return supportedRules.firstOrNull { it.packageName == packageName }?.appName
     }
 
     private fun detectType(rule: AppRule, text: String): String? {
@@ -117,6 +143,13 @@ object AutoRecordContentParser {
             .trim()
     }
 
+    private fun mergeText(title: String, text: String, subText: String, bigText: String): String {
+        return listOf(title, text, subText, bigText)
+            .filter { it.isNotBlank() }
+            .joinToString(" | ")
+            .take(240)
+    }
+
     private fun sha256(value: String): String {
         val digest = MessageDigest.getInstance("SHA-256").digest(value.toByteArray())
         return digest.joinToString(separator = "") { byte -> "%02x".format(byte) }
@@ -128,4 +161,15 @@ object AutoRecordContentParser {
         val incomeKeywords: List<String>,
         val expenseKeywords: List<String>,
     )
+}
+
+sealed interface AutoRecordInspectionResult {
+    data class Success(val record: ParsedAutoRecord) : AutoRecordInspectionResult
+
+    data class Failure(
+        val sourceApp: String,
+        val reason: String,
+        val title: String,
+        val summary: String,
+    ) : AutoRecordInspectionResult
 }

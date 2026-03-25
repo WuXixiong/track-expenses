@@ -1,6 +1,7 @@
 package com.example.ledgerapp.ui.screen.autoimportreview
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -11,6 +12,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Card
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -23,7 +25,9 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.ledgerapp.common.TransactionType
 import com.example.ledgerapp.common.formatCents
+import com.example.ledgerapp.data.local.model.AutoImportFailureLogItem
 import com.example.ledgerapp.data.local.model.AutoImportReviewItem
+import com.example.ledgerapp.data.repository.AutoImportFailureReason
 import com.example.ledgerapp.data.repository.AutoImportReviewStatus
 import com.example.ledgerapp.ui.screen.autoimportreview.model.AutoImportReviewUiState
 import com.example.ledgerapp.ui.screen.autoimportreview.viewmodel.AutoImportReviewViewModel
@@ -55,6 +59,23 @@ fun AutoImportReviewScreen(
             )
         }
         item {
+            SourceFilterRow(
+                uiState = uiState,
+                onSelected = viewModel::onSourceSelected,
+            )
+        }
+        if (uiState.items.any { it.status == AutoImportReviewStatus.PENDING && !it.transactionDeleted }) {
+            item {
+                BatchActionCard(
+                    selectedCount = uiState.selectedRecordIds.size,
+                    onSelectAll = viewModel::selectAllPendingVisible,
+                    onClear = viewModel::clearSelection,
+                    onConfirmSelected = viewModel::confirmSelected,
+                    onRevokeSelected = viewModel::revokeSelected,
+                )
+            }
+        }
+        item {
             Text(
                 text = "当前共 ${uiState.items.size} 条自动导入记录",
                 style = MaterialTheme.typography.bodyMedium,
@@ -73,10 +94,15 @@ fun AutoImportReviewScreen(
         items(uiState.items, key = { it.id }) { item ->
             ReviewCard(
                 item = item,
+                selected = item.id in uiState.selectedRecordIds,
+                onToggleSelected = { viewModel.toggleRecordSelection(item.id) },
                 onConfirm = { viewModel.confirm(item.id) },
                 onEdit = { onEditTransaction(item.transactionId) },
                 onRevoke = { viewModel.revoke(item.id) },
             )
+        }
+        item {
+            FailureLogSection(logs = uiState.failureLogs)
         }
         item {
             uiState.message?.let { message ->
@@ -108,8 +134,60 @@ private fun StatusFilterRow(
 }
 
 @Composable
+private fun SourceFilterRow(
+    uiState: AutoImportReviewUiState,
+    onSelected: (String?) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(text = "筛选来源", style = MaterialTheme.typography.titleMedium)
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(uiState.sourceOptions, key = { it.label }) { option ->
+                FilterChip(
+                    selected = uiState.selectedSourceApp == option.value,
+                    onClick = { onSelected(option.value) },
+                    label = { Text(option.label) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun BatchActionCard(
+    selectedCount: Int,
+    onSelectAll: () -> Unit,
+    onClear: () -> Unit,
+    onConfirmSelected: () -> Unit,
+    onRevokeSelected: () -> Unit,
+) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(text = "批量操作", style = MaterialTheme.typography.titleMedium)
+            Text(text = "已选 $selectedCount 条待确认记录", style = MaterialTheme.typography.bodyMedium)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = onSelectAll) { Text("全选当前待确认") }
+                TextButton(onClick = onClear) { Text("清空选择") }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = onConfirmSelected, enabled = selectedCount > 0) {
+                    Text("批量确认")
+                }
+                TextButton(onClick = onRevokeSelected, enabled = selectedCount > 0) {
+                    Text("批量撤销")
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun ReviewCard(
     item: AutoImportReviewItem,
+    selected: Boolean,
+    onToggleSelected: () -> Unit,
     onConfirm: () -> Unit,
     onEdit: () -> Unit,
     onRevoke: () -> Unit,
@@ -123,11 +201,19 @@ private fun ReviewCard(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Text(
-                    text = item.sourceApp,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (item.status == AutoImportReviewStatus.PENDING && !item.transactionDeleted) {
+                        Checkbox(
+                            checked = selected,
+                            onCheckedChange = { onToggleSelected() },
+                        )
+                    }
+                    Text(
+                        text = item.sourceApp,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
                 Text(
                     text = statusLabel(item.status),
                     style = MaterialTheme.typography.bodyMedium,
@@ -175,6 +261,43 @@ private fun ReviewCard(
     }
 }
 
+@Composable
+private fun FailureLogSection(logs: List<AutoImportFailureLogItem>) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(text = "导入失败日志", style = MaterialTheme.typography.titleMedium)
+        if (logs.isEmpty()) {
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    text = "最近没有失败日志。",
+                    modifier = Modifier.padding(16.dp),
+                )
+            }
+            return
+        }
+        logs.forEach { log ->
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(text = log.sourceApp, style = MaterialTheme.typography.titleMedium)
+                        Text(text = failureReasonLabel(log.reason), style = MaterialTheme.typography.bodySmall)
+                    }
+                    if (log.title.isNotBlank()) {
+                        Text(text = "标题：${log.title}", style = MaterialTheme.typography.bodySmall)
+                    }
+                    Text(text = "摘要：${log.summary}", style = MaterialTheme.typography.bodySmall)
+                    Text(text = "时间：${formatDateTime(log.createdAt)}", style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
+    }
+}
+
 private fun statusLabel(status: String): String {
     return when (status) {
         AutoImportReviewStatus.PENDING -> "待确认"
@@ -186,4 +309,15 @@ private fun statusLabel(status: String): String {
 
 private fun formatDateTime(timestamp: Long): String {
     return SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()).format(Date(timestamp))
+}
+
+private fun failureReasonLabel(reason: String): String {
+    return when (reason) {
+        AutoImportFailureReason.EMPTY_CONTENT -> "通知无内容"
+        AutoImportFailureReason.UNKNOWN_DIRECTION -> "收支方向不明确"
+        AutoImportFailureReason.AMOUNT_NOT_FOUND -> "未识别到金额"
+        AutoImportFailureReason.DUPLICATE -> "重复导入"
+        AutoImportFailureReason.CATEGORY_NOT_FOUND -> "分类映射缺失"
+        else -> reason
+    }
 }

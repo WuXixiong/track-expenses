@@ -6,6 +6,7 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.example.ledgerapp.common.DefaultCategories
+import com.example.ledgerapp.data.local.dao.AutoImportFailureLogDao
 import com.example.ledgerapp.data.local.dao.AutoImportRecordDao
 import com.example.ledgerapp.data.local.dao.BudgetDao
 import com.example.ledgerapp.data.local.dao.CategoryDao
@@ -46,6 +47,26 @@ object DatabaseModule {
             db.execSQL("CREATE INDEX IF NOT EXISTS index_auto_import_records_status ON auto_import_records(status)")
             db.execSQL("CREATE INDEX IF NOT EXISTS index_auto_import_records_transaction_id ON auto_import_records(transaction_id)")
             db.execSQL("CREATE INDEX IF NOT EXISTS index_auto_import_records_created_at ON auto_import_records(created_at)")
+        }
+    }
+
+    private val migration2To3 = object : Migration(2, 3) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS auto_import_failure_logs (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                    source_app TEXT NOT NULL,
+                    reason TEXT NOT NULL,
+                    title TEXT NOT NULL,
+                    summary TEXT NOT NULL,
+                    created_at INTEGER NOT NULL
+                )
+                """.trimIndent(),
+            )
+            db.execSQL("CREATE INDEX IF NOT EXISTS index_auto_import_failure_logs_source_app ON auto_import_failure_logs(source_app)")
+            db.execSQL("CREATE INDEX IF NOT EXISTS index_auto_import_failure_logs_reason ON auto_import_failure_logs(reason)")
+            db.execSQL("CREATE INDEX IF NOT EXISTS index_auto_import_failure_logs_created_at ON auto_import_failure_logs(created_at)")
         }
     }
 
@@ -91,7 +112,7 @@ object DatabaseModule {
                     }
                 }
             })
-            .addMigrations(migration1To2)
+            .addMigrations(migration1To2, migration2To3)
             .fallbackToDestructiveMigration()
             .build()
     }
@@ -107,5 +128,8 @@ object DatabaseModule {
 
     @Provides
     fun provideAutoImportRecordDao(database: AppDatabase): AutoImportRecordDao = database.autoImportRecordDao()
+
+    @Provides
+    fun provideAutoImportFailureLogDao(database: AppDatabase): AutoImportFailureLogDao = database.autoImportFailureLogDao()
 }
 

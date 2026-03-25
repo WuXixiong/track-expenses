@@ -2,6 +2,7 @@ package com.example.ledgerapp.notification
 
 import android.service.notification.StatusBarNotification
 import com.example.ledgerapp.common.TransactionType
+import com.example.ledgerapp.data.repository.AutoImportFailureReason
 import com.example.ledgerapp.data.repository.AutoImportReviewRepository
 import com.example.ledgerapp.data.repository.CategoryRepository
 import com.example.ledgerapp.data.settings.SettingsRepository
@@ -20,8 +21,29 @@ class AutoRecordImporter @Inject constructor(
             return
         }
 
-        val parsedRecord = AutoRecordNotificationParser.parse(notification) ?: return
+        val inspectionResult = AutoRecordNotificationParser.inspect(notification)
+        val parsedRecord = when (inspectionResult) {
+            is AutoRecordInspectionResult.Success -> inspectionResult.record
+            is AutoRecordInspectionResult.Failure -> {
+                if (inspectionResult.reason != AutoImportFailureReason.UNSUPPORTED) {
+                    autoImportReviewRepository.logFailure(
+                        sourceApp = inspectionResult.sourceApp,
+                        reason = inspectionResult.reason,
+                        title = inspectionResult.title,
+                        summary = inspectionResult.summary,
+                    )
+                }
+                return
+            }
+        }
+
         if (autoImportReviewRepository.hasFingerprint(parsedRecord.fingerprint)) {
+            autoImportReviewRepository.logFailure(
+                sourceApp = parsedRecord.sourceApp,
+                reason = AutoImportFailureReason.DUPLICATE,
+                title = parsedRecord.sourceApp,
+                summary = parsedRecord.rawSummary,
+            )
             return
         }
 
@@ -31,7 +53,15 @@ class AutoRecordImporter @Inject constructor(
         ) ?: categoryRepository.getCategoryIdByNameAndType(
             name = "其他",
             type = parsedRecord.type,
-        ) ?: return
+        ) ?: run {
+            autoImportReviewRepository.logFailure(
+                sourceApp = parsedRecord.sourceApp,
+                reason = AutoImportFailureReason.CATEGORY_NOT_FOUND,
+                title = parsedRecord.sourceApp,
+                summary = parsedRecord.rawSummary,
+            )
+            return
+        }
 
         autoImportReviewRepository.importRecord(parsedRecord, categoryId)
 

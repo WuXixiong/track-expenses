@@ -4,6 +4,7 @@ import androidx.room.withTransaction
 import com.example.ledgerapp.data.local.dao.AutoImportRecordDao
 import com.example.ledgerapp.data.local.db.AppDatabase
 import com.example.ledgerapp.data.local.entity.AutoImportRecordEntity
+import com.example.ledgerapp.data.local.model.AutoImportFailureLogItem
 import com.example.ledgerapp.data.local.model.AutoImportReviewItem
 import com.example.ledgerapp.notification.ParsedAutoRecord
 import javax.inject.Inject
@@ -12,12 +13,17 @@ import kotlinx.coroutines.flow.Flow
 
 @Singleton
 class AutoImportReviewRepository @Inject constructor(
+    private val autoImportFailureLogRepository: AutoImportFailureLogRepository,
     private val autoImportRecordDao: AutoImportRecordDao,
     private val database: AppDatabase,
     private val transactionRepository: TransactionRepository,
 ) {
-    fun observeReviewItems(status: String?): Flow<List<AutoImportReviewItem>> {
-        return autoImportRecordDao.observeReviewItems(status)
+    fun observeReviewItems(status: String?, sourceApp: String?): Flow<List<AutoImportReviewItem>> {
+        return autoImportRecordDao.observeReviewItems(status, sourceApp)
+    }
+
+    fun observeRecentFailureLogs(sourceApp: String?): Flow<List<AutoImportFailureLogItem>> {
+        return autoImportFailureLogRepository.observeRecentLogs(sourceApp)
     }
 
     suspend fun hasFingerprint(fingerprint: String): Boolean {
@@ -56,10 +62,28 @@ class AutoImportReviewRepository @Inject constructor(
         autoImportRecordDao.updateStatus(recordId, AutoImportReviewStatus.CONFIRMED, System.currentTimeMillis())
     }
 
+    suspend fun confirmAll(recordIds: List<Long>) {
+        if (recordIds.isEmpty()) return
+        autoImportRecordDao.updateStatuses(recordIds, AutoImportReviewStatus.CONFIRMED, System.currentTimeMillis())
+    }
+
     suspend fun revoke(recordId: Long) {
         val record = autoImportRecordDao.getById(recordId) ?: return
         transactionRepository.deleteTransaction(record.transactionId)
         autoImportRecordDao.updateStatus(recordId, AutoImportReviewStatus.REVOKED, System.currentTimeMillis())
+    }
+
+    suspend fun revokeAll(recordIds: List<Long>) {
+        if (recordIds.isEmpty()) return
+        val records = autoImportRecordDao.getByIds(recordIds)
+        records.forEach { record ->
+            transactionRepository.deleteTransaction(record.transactionId)
+        }
+        autoImportRecordDao.updateStatuses(recordIds, AutoImportReviewStatus.REVOKED, System.currentTimeMillis())
+    }
+
+    suspend fun logFailure(sourceApp: String, reason: String, title: String, summary: String) {
+        autoImportFailureLogRepository.addLog(sourceApp, reason, title, summary)
     }
 }
 
@@ -67,4 +91,13 @@ object AutoImportReviewStatus {
     const val PENDING = "PENDING"
     const val CONFIRMED = "CONFIRMED"
     const val REVOKED = "REVOKED"
+}
+
+object AutoImportFailureReason {
+    const val UNSUPPORTED = "UNSUPPORTED"
+    const val EMPTY_CONTENT = "EMPTY_CONTENT"
+    const val UNKNOWN_DIRECTION = "UNKNOWN_DIRECTION"
+    const val AMOUNT_NOT_FOUND = "AMOUNT_NOT_FOUND"
+    const val DUPLICATE = "DUPLICATE"
+    const val CATEGORY_NOT_FOUND = "CATEGORY_NOT_FOUND"
 }

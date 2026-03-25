@@ -42,10 +42,11 @@ interface AutoImportRecordDao {
         LEFT JOIN transactions t ON t.id = r.transaction_id
         LEFT JOIN categories c ON c.id = t.category_id
         WHERE (:status IS NULL OR r.status = :status)
+          AND (:sourceApp IS NULL OR r.source_app = :sourceApp)
         ORDER BY r.created_at DESC, r.id DESC
         """
     )
-    fun observeReviewItems(status: String?): Flow<List<AutoImportReviewItem>>
+    fun observeReviewItems(status: String?, sourceApp: String?): Flow<List<AutoImportReviewItem>>
 
     @Query("SELECT * FROM auto_import_records WHERE id = :recordId LIMIT 1")
     suspend fun getById(recordId: Long): AutoImportRecordEntity?
@@ -58,4 +59,21 @@ interface AutoImportRecordDao {
         """
     )
     suspend fun updateStatus(recordId: Long, status: String, reviewedAt: Long)
+
+    @Query(
+        """
+        UPDATE auto_import_records
+        SET status = :status, reviewed_at = :reviewedAt
+        WHERE id IN (:recordIds)
+        """
+    )
+    suspend fun updateStatuses(recordIds: List<Long>, status: String, reviewedAt: Long)
+
+    @Query(
+        """
+        SELECT * FROM auto_import_records
+        WHERE id IN (:recordIds)
+        """
+    )
+    suspend fun getByIds(recordIds: List<Long>): List<AutoImportRecordEntity>
 }
