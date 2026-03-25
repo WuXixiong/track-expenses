@@ -3,6 +3,8 @@ package com.example.ledgerapp.data.repository
 import com.example.ledgerapp.common.TransactionType
 import com.example.ledgerapp.data.local.dao.TransactionDao
 import com.example.ledgerapp.data.local.entity.TransactionEntity
+import com.example.ledgerapp.data.local.model.CategoryExpenseSummary
+import com.example.ledgerapp.data.local.model.DailyExpenseSummary
 import com.example.ledgerapp.data.local.model.RecentTransactionItem
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -44,4 +46,19 @@ class TransactionRepository @Inject constructor(
     fun observeMonthlyIncome(startAt: Long, endAtExclusive: Long): Flow<Long> {
         return transactionDao.observeTotalAmountByType(TransactionType.INCOME, startAt, endAtExclusive)
     }
+
+    fun observeMonthlyExpenseByCategory(
+        startAt: Long,
+        endAtExclusive: Long,
+    ): Flow<List<CategoryExpenseSummary>> {
+        return transactionDao.observeExpenseSummaryByCategory(startAt, endAtExclusive)
+    }
+
+    fun observeDailyExpenseSummary(
+        startAt: Long,
+        endAtExclusive: Long,
+    ): Flow<List<DailyExpenseSummary>> {
+        return transactionDao.observeDailyExpenseSummary(startAt, endAtExclusive)
+    }
 }
+
