@@ -8,6 +8,7 @@ data class SettingsUiState(
     val warningThresholdPercent: Int = 80,
     val thresholdOptions: List<Int> = listOf(50, 70, 80, 90, 100),
     val budgetReminderEnabled: Boolean = true,
+    val autoRecordEnabled: Boolean = false,
     val selectedCategoryType: String = TransactionType.EXPENSE,
     val categoryNameInput: String = "",
     val editingCategoryId: Long? = null,

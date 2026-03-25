@@ -1,5 +1,8 @@
 package com.example.ledgerapp.ui.screen.settings
 
+import android.content.Context
+import android.content.Intent
+import android.provider.Settings
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -19,6 +22,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -33,6 +37,8 @@ fun SettingsScreen(
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val uiState = viewModel.uiState.collectAsStateWithLifecycle().value
+    val context = LocalContext.current
+    val notificationAccessEnabled = isNotificationListenerEnabled(context)
 
     LazyColumn(
         modifier = Modifier
@@ -94,6 +100,64 @@ fun SettingsScreen(
                         enabled = !uiState.isSaving,
                     ) {
                         Text(if (uiState.isSaving) "保存中..." else "保存预算")
+                    }
+                }
+            }
+        }
+
+        item {
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(text = "自动记账", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                text = "监听微信、支付宝、云闪付通知，自动导入付款或转账记录",
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                        Switch(
+                            checked = uiState.autoRecordEnabled,
+                            onCheckedChange = { enabled ->
+                                viewModel.onAutoRecordChanged(enabled)
+                                if (enabled && !notificationAccessEnabled) {
+                                    context.startActivity(
+                                        Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+                                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                                    )
+                                }
+                            },
+                        )
+                    }
+
+                    Text(
+                        text = if (notificationAccessEnabled) {
+                            "通知读取权限：已开启"
+                        } else {
+                            "通知读取权限：未开启"
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Text(
+                        text = "当前通过通知内容自动识别，能否导入取决于对应应用是否在通知里展示金额与收支方向。",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    TextButton(
+                        onClick = {
+                            context.startActivity(
+                                Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                            )
+                        },
+                    ) {
+                        Text("打开通知读取设置")
                     }
                 }
             }
@@ -175,6 +239,14 @@ fun SettingsScreen(
             }
         }
     }
+}
+
+private fun isNotificationListenerEnabled(context: Context): Boolean {
+    val enabledListeners = Settings.Secure.getString(
+        context.contentResolver,
+        "enabled_notification_listeners",
+    ).orEmpty()
+    return enabledListeners.contains(context.packageName)
 }
 
 @Composable

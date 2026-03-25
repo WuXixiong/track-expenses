@@ -10,6 +10,10 @@ import kotlinx.coroutines.flow.Flow
 class CategoryRepository @Inject constructor(
     private val categoryDao: CategoryDao,
 ) {
+    suspend fun getCategoryIdByNameAndType(name: String, type: String): Long? {
+        return categoryDao.getCategoryIdByNameAndType(name, type)
+    }
+
     fun observeAllCategories(): Flow<List<CategoryEntity>> {
         return categoryDao.observeAllCategories()
     }

@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -21,8 +22,12 @@ class SettingsRepository @Inject constructor(
 ) {
     private val budgetReminderEnabledKey: Preferences.Key<Boolean> =
         booleanPreferencesKey("budget_reminder_enabled")
+    private val autoRecordEnabledKey: Preferences.Key<Boolean> =
+        booleanPreferencesKey("auto_record_enabled")
     private val budgetNotificationStateKey: Preferences.Key<String> =
         stringPreferencesKey("budget_notification_state")
+    private val autoRecordFingerprintsKey: Preferences.Key<Set<String>> =
+        stringSetPreferencesKey("auto_record_fingerprints")
 
     fun observeBudgetReminderEnabled(): Flow<Boolean> {
         return context.userSettingsDataStore.data.map { preferences ->
@@ -36,6 +41,22 @@ class SettingsRepository @Inject constructor(
         }
     }
 
+    fun observeAutoRecordEnabled(): Flow<Boolean> {
+        return context.userSettingsDataStore.data.map { preferences ->
+            preferences[autoRecordEnabledKey] ?: false
+        }
+    }
+
+    suspend fun setAutoRecordEnabled(enabled: Boolean) {
+        context.userSettingsDataStore.edit { preferences ->
+            preferences[autoRecordEnabledKey] = enabled
+        }
+    }
+
+    suspend fun isAutoRecordEnabled(): Boolean {
+        return observeAutoRecordEnabled().first()
+    }
+
     suspend fun isBudgetReminderEnabled(): Boolean {
         return observeBudgetReminderEnabled().first()
     }
@@ -47,6 +68,21 @@ class SettingsRepository @Inject constructor(
     suspend fun setBudgetNotificationState(state: String) {
         context.userSettingsDataStore.edit { preferences ->
             preferences[budgetNotificationStateKey] = state
+        }
+    }
+
+    suspend fun hasAutoRecordFingerprint(fingerprint: String): Boolean {
+        return context.userSettingsDataStore.data.first()[autoRecordFingerprintsKey]
+            ?.contains(fingerprint) == true
+    }
+
+    suspend fun rememberAutoRecordFingerprint(fingerprint: String) {
+        context.userSettingsDataStore.edit { preferences ->
+            val existing = preferences[autoRecordFingerprintsKey].orEmpty()
+            val updated = linkedSetOf(fingerprint).apply {
+                addAll(existing)
+            }.take(50).toSet()
+            preferences[autoRecordFingerprintsKey] = updated
         }
     }
 }

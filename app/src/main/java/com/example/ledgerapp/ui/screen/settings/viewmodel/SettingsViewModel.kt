@@ -14,6 +14,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import java.math.BigDecimal
 import java.math.RoundingMode
 import javax.inject.Inject
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collect
@@ -21,6 +22,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     private val budgetRepository: BudgetRepository,
@@ -39,6 +41,7 @@ class SettingsViewModel @Inject constructor(
     init {
         observeBudget()
         observeReminderSetting()
+        observeAutoRecordSetting()
         observeCategories()
     }
 
@@ -96,6 +99,22 @@ class SettingsViewModel @Inject constructor(
             } else {
                 budgetReminderScheduler.cancelPeriodicChecks()
                 settingsRepository.setBudgetNotificationState("")
+            }
+        }
+    }
+
+    fun onAutoRecordChanged(enabled: Boolean) {
+        _uiState.update { it.copy(autoRecordEnabled = enabled, message = null) }
+        viewModelScope.launch {
+            settingsRepository.setAutoRecordEnabled(enabled)
+            _uiState.update {
+                it.copy(
+                    message = if (enabled) {
+                        "已打开自动记账，请到系统里开启通知读取权限"
+                    } else {
+                        "已关闭自动记账"
+                    },
+                )
             }
         }
     }
@@ -196,6 +215,14 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             settingsRepository.observeBudgetReminderEnabled().collect { enabled ->
                 _uiState.update { it.copy(budgetReminderEnabled = enabled) }
+            }
+        }
+    }
+
+    private fun observeAutoRecordSetting() {
+        viewModelScope.launch {
+            settingsRepository.observeAutoRecordEnabled().collect { enabled ->
+                _uiState.update { it.copy(autoRecordEnabled = enabled) }
             }
         }
     }

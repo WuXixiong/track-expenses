@@ -54,4 +54,14 @@ interface CategoryDao {
 
     @Query("SELECT * FROM categories WHERE id = :categoryId LIMIT 1")
     suspend fun getById(categoryId: Long): CategoryEntity?
+
+    @Query(
+        """
+        SELECT id FROM categories
+        WHERE name = :name AND type = :type AND is_deleted = 0
+        ORDER BY is_default DESC, sort_order ASC, id ASC
+        LIMIT 1
+        """
+    )
+    suspend fun getCategoryIdByNameAndType(name: String, type: String): Long?
 }
