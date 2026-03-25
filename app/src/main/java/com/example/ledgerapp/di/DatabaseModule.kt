@@ -3,8 +3,10 @@ package com.example.ledgerapp.di
 import android.content.Context
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.example.ledgerapp.common.DefaultCategories
+import com.example.ledgerapp.data.local.dao.AutoImportRecordDao
 import com.example.ledgerapp.data.local.dao.BudgetDao
 import com.example.ledgerapp.data.local.dao.CategoryDao
 import com.example.ledgerapp.data.local.dao.TransactionDao
@@ -19,6 +21,34 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 object DatabaseModule {
+    private val migration1To2 = object : Migration(1, 2) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS auto_import_records (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                    source_app TEXT NOT NULL,
+                    transaction_id INTEGER NOT NULL,
+                    status TEXT NOT NULL,
+                    type TEXT NOT NULL,
+                    category_name TEXT NOT NULL,
+                    amount_in_cents INTEGER NOT NULL,
+                    note TEXT NOT NULL,
+                    raw_summary TEXT NOT NULL,
+                    occurred_at INTEGER NOT NULL,
+                    fingerprint TEXT NOT NULL,
+                    created_at INTEGER NOT NULL,
+                    reviewed_at INTEGER
+                )
+                """.trimIndent(),
+            )
+            db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_auto_import_records_fingerprint ON auto_import_records(fingerprint)")
+            db.execSQL("CREATE INDEX IF NOT EXISTS index_auto_import_records_status ON auto_import_records(status)")
+            db.execSQL("CREATE INDEX IF NOT EXISTS index_auto_import_records_transaction_id ON auto_import_records(transaction_id)")
+            db.execSQL("CREATE INDEX IF NOT EXISTS index_auto_import_records_created_at ON auto_import_records(created_at)")
+        }
+    }
+
     @Provides
     @Singleton
     fun provideAppDatabase(@ApplicationContext context: Context): AppDatabase {
@@ -61,6 +91,7 @@ object DatabaseModule {
                     }
                 }
             })
+            .addMigrations(migration1To2)
             .fallbackToDestructiveMigration()
             .build()
     }
@@ -73,5 +104,8 @@ object DatabaseModule {
 
     @Provides
     fun provideBudgetDao(database: AppDatabase): BudgetDao = database.budgetDao()
+
+    @Provides
+    fun provideAutoImportRecordDao(database: AppDatabase): AutoImportRecordDao = database.autoImportRecordDao()
 }
 

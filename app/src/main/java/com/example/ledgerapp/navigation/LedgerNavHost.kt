@@ -16,6 +16,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.example.ledgerapp.ui.screen.autoimportreview.AutoImportReviewScreen
 import com.example.ledgerapp.ui.screen.home.HomeScreen
 import com.example.ledgerapp.ui.screen.settings.SettingsScreen
 import com.example.ledgerapp.ui.screen.stats.StatsScreen
@@ -95,7 +96,18 @@ fun LedgerAppRoot() {
                 StatsScreen()
             }
             composable(AppDestination.Settings.route) {
-                SettingsScreen()
+                SettingsScreen(
+                    onOpenAutoImportReview = {
+                        navController.navigate(AppDestination.AutoImportReview.route)
+                    },
+                )
+            }
+            composable(AppDestination.AutoImportReview.route) {
+                AutoImportReviewScreen(
+                    onEditTransaction = { transactionId ->
+                        navController.navigate(AppDestination.EditTransaction.createRoute(transactionId))
+                    },
+                )
             }
         }
     }

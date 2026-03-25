@@ -9,6 +9,7 @@ data class ParsedAutoRecord(
     val categoryName: String,
     val amountInCents: Long,
     val note: String,
+    val rawSummary: String,
     val occurredAt: Long,
     val fingerprint: String,
 )

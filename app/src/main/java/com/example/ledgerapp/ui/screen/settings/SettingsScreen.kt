@@ -34,6 +34,7 @@ import com.example.ledgerapp.ui.screen.settings.viewmodel.SettingsViewModel
 
 @Composable
 fun SettingsScreen(
+    onOpenAutoImportReview: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val uiState = viewModel.uiState.collectAsStateWithLifecycle().value
@@ -158,6 +159,9 @@ fun SettingsScreen(
                         },
                     ) {
                         Text("打开通知读取设置")
+                    }
+                    TextButton(onClick = onOpenAutoImportReview) {
+                        Text("查看自动导入记录")
                     }
                 }
             }

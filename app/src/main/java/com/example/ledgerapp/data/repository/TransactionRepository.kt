@@ -21,9 +21,9 @@ class TransactionRepository @Inject constructor(
         categoryId: Long,
         note: String?,
         occurredAt: Long,
-    ) {
+    ): Long {
         val now = System.currentTimeMillis()
-        transactionDao.insert(
+        return transactionDao.insert(
             TransactionEntity(
                 type = type,
                 amountInCents = amountInCents,

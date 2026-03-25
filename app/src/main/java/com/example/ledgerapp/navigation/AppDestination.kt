@@ -14,6 +14,7 @@ sealed class AppDestination(
 ) {
     data object Home : AppDestination("home", "首页", Icons.Default.Home)
     data object Transactions : AppDestination("transactions", "明细", Icons.Default.Home)
+    data object AutoImportReview : AppDestination("autoImportReview", "自动导入审核", Icons.Default.Settings)
     data object Add : AppDestination("add", "记账", Icons.Default.AddCircle)
     data object EditTransaction : AppDestination("editTransaction/{transactionId}", "编辑记账", Icons.Default.AddCircle) {
         fun createRoute(transactionId: Long): String = "editTransaction/$transactionId"

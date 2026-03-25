@@ -72,6 +72,7 @@ object AutoRecordContentParser {
             categoryName = categoryName,
             amountInCents = amountInCents,
             note = note.take(120),
+            rawSummary = summary.take(200),
             occurredAt = postTime,
             fingerprint = fingerprint,
         )
