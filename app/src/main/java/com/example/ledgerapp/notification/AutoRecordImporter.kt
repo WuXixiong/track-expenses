@@ -25,7 +25,10 @@ class AutoRecordImporter @Inject constructor(
             return
         }
 
-        val fallbackCategoryId = categoryRepository.getCategoryIdByNameAndType(
+        val categoryId = categoryRepository.getCategoryIdByNameAndType(
+            name = parsedRecord.categoryName,
+            type = parsedRecord.type,
+        ) ?: categoryRepository.getCategoryIdByNameAndType(
             name = "其他",
             type = parsedRecord.type,
         ) ?: return
@@ -33,7 +36,7 @@ class AutoRecordImporter @Inject constructor(
         transactionRepository.addTransaction(
             type = parsedRecord.type,
             amountInCents = parsedRecord.amountInCents,
-            categoryId = fallbackCategoryId,
+            categoryId = categoryId,
             note = parsedRecord.note,
             occurredAt = parsedRecord.occurredAt,
         )
