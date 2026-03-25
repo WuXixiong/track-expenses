@@ -1,0 +1,47 @@
+package com.example.ledgerapp.data.repository
+
+import com.example.ledgerapp.common.TransactionType
+import com.example.ledgerapp.data.local.dao.TransactionDao
+import com.example.ledgerapp.data.local.entity.TransactionEntity
+import com.example.ledgerapp.data.local.model.RecentTransactionItem
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.coroutines.flow.Flow
+
+@Singleton
+class TransactionRepository @Inject constructor(
+    private val transactionDao: TransactionDao,
+) {
+    suspend fun addTransaction(
+        type: String,
+        amountInCents: Long,
+        categoryId: Long,
+        note: String?,
+        occurredAt: Long,
+    ) {
+        val now = System.currentTimeMillis()
+        transactionDao.insert(
+            TransactionEntity(
+                type = type,
+                amountInCents = amountInCents,
+                categoryId = categoryId,
+                note = note?.takeIf { it.isNotBlank() },
+                occurredAt = occurredAt,
+                createdAt = now,
+                updatedAt = now,
+            ),
+        )
+    }
+
+    fun observeRecentTransactions(limit: Int = 20): Flow<List<RecentTransactionItem>> {
+        return transactionDao.observeRecentTransactionItems(limit)
+    }
+
+    fun observeMonthlyExpense(startAt: Long, endAtExclusive: Long): Flow<Long> {
+        return transactionDao.observeTotalAmountByType(TransactionType.EXPENSE, startAt, endAtExclusive)
+    }
+
+    fun observeMonthlyIncome(startAt: Long, endAtExclusive: Long): Flow<Long> {
+        return transactionDao.observeTotalAmountByType(TransactionType.INCOME, startAt, endAtExclusive)
+    }
+}

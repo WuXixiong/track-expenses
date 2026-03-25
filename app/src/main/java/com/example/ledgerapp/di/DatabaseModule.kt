@@ -2,6 +2,9 @@ package com.example.ledgerapp.di
 
 import android.content.Context
 import androidx.room.Room
+import androidx.room.RoomDatabase
+import androidx.sqlite.db.SupportSQLiteDatabase
+import com.example.ledgerapp.common.DefaultCategories
 import com.example.ledgerapp.data.local.dao.BudgetDao
 import com.example.ledgerapp.data.local.dao.CategoryDao
 import com.example.ledgerapp.data.local.dao.TransactionDao
@@ -24,6 +27,40 @@ object DatabaseModule {
             AppDatabase::class.java,
             "ledger-app.db",
         )
+            .addCallback(object : RoomDatabase.Callback() {
+                override fun onCreate(db: SupportSQLiteDatabase) {
+                    super.onCreate(db)
+                    val now = System.currentTimeMillis()
+                    DefaultCategories.all.forEach { category ->
+                        db.execSQL(
+                            """
+                            INSERT INTO categories (
+                                name,
+                                type,
+                                icon,
+                                color,
+                                sort_order,
+                                is_default,
+                                is_deleted,
+                                created_at,
+                                updated_at
+                            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                            """.trimIndent(),
+                            arrayOf(
+                                category.name,
+                                category.type,
+                                category.icon,
+                                category.color,
+                                category.sortOrder,
+                                1,
+                                0,
+                                now,
+                                now,
+                            ),
+                        )
+                    }
+                }
+            })
             .fallbackToDestructiveMigration()
             .build()
     }
@@ -37,3 +74,4 @@ object DatabaseModule {
     @Provides
     fun provideBudgetDao(database: AppDatabase): BudgetDao = database.budgetDao()
 }
+

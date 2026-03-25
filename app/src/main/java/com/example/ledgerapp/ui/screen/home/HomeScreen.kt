@@ -13,11 +13,22 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.ledgerapp.common.TransactionType
+import com.example.ledgerapp.common.formatCents
+import com.example.ledgerapp.ui.screen.home.viewmodel.HomeViewModel
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 @Composable
-fun HomeScreen() {
-    val recentItems = listOf("午餐 32.00", "地铁 4.00", "咖啡 18.00")
+fun HomeScreen(
+    viewModel: HomeViewModel = hiltViewModel(),
+) {
+    val uiState = viewModel.uiState.collectAsStateWithLifecycle().value
 
     LazyColumn(
         modifier = Modifier
@@ -29,15 +40,15 @@ fun HomeScreen() {
         item {
             SummaryCard(
                 title = "本月支出",
-                value = "¥ 2,380.00",
-                subtitle = "预算使用 68%",
+                value = formatCents(uiState.monthlyExpenseInCents),
+                subtitle = "当前来自本月真实汇总",
             )
         }
         item {
             SummaryCard(
                 title = "本月收入",
-                value = "¥ 6,800.00",
-                subtitle = "较上月 +12%",
+                value = formatCents(uiState.monthlyIncomeInCents),
+                subtitle = "当前来自本月真实汇总",
             )
         }
         item {
@@ -46,12 +57,44 @@ fun HomeScreen() {
                 style = MaterialTheme.typography.titleMedium,
             )
         }
-        items(recentItems) { item ->
+        if (uiState.recentTransactions.isEmpty()) {
+            item {
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        text = "还没有记账，先去“记账”页新增一笔。",
+                        modifier = Modifier.padding(16.dp),
+                    )
+                }
+            }
+        }
+        items(uiState.recentTransactions, key = { it.id }) { item ->
             Card(modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    text = item,
+                Column(
                     modifier = Modifier.padding(16.dp),
-                )
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(
+                        text = item.note?.takeIf { it.isNotBlank() } ?: item.categoryName,
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Text(
+                        text = item.categoryName,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Text(
+                        text = formatOccurredAt(item.occurredAt),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    Text(
+                        text = if (item.type == TransactionType.EXPENSE) {
+                            "-${formatCents(item.amountInCents)}"
+                        } else {
+                            "+${formatCents(item.amountInCents)}"
+                        },
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
             }
         }
     }
@@ -70,4 +113,8 @@ private fun SummaryCard(
             Text(text = subtitle, style = MaterialTheme.typography.bodyMedium)
         }
     }
+}
+
+private fun formatOccurredAt(timestamp: Long): String {
+    return SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()).format(Date(timestamp))
 }
