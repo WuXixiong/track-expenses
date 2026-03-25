@@ -80,6 +80,7 @@ interface TransactionDao {
         INNER JOIN categories c ON c.id = t.category_id
         WHERE t.is_deleted = 0
           AND t.occurred_at >= :startAt AND t.occurred_at < :endAtExclusive
+                    AND (:type IS NULL OR t.type = :type)
           AND (:categoryId IS NULL OR t.category_id = :categoryId)
         ORDER BY t.occurred_at DESC, t.id DESC
         """
@@ -87,6 +88,7 @@ interface TransactionDao {
     fun observeTransactionItems(
         startAt: Long,
         endAtExclusive: Long,
+                type: String?,
         categoryId: Long?,
     ): Flow<List<TransactionListItem>>
 

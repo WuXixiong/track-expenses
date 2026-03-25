@@ -74,9 +74,10 @@ class TransactionRepository @Inject constructor(
     fun observeTransactions(
         startAt: Long,
         endAtExclusive: Long,
+        type: String?,
         categoryId: Long?,
     ): Flow<List<TransactionListItem>> {
-        return transactionDao.observeTransactionItems(startAt, endAtExclusive, categoryId)
+        return transactionDao.observeTransactionItems(startAt, endAtExclusive, type, categoryId)
     }
 
     fun observeMonthlyExpense(startAt: Long, endAtExclusive: Long): Flow<Long> {
