@@ -36,13 +36,20 @@ fun AddTransactionScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(text = "新增记账", style = MaterialTheme.typography.headlineSmall)
+        Text(
+            text = if (uiState.isEditMode) "编辑记账" else "新增记账",
+            style = MaterialTheme.typography.headlineSmall,
+        )
 
         Card(modifier = Modifier.fillMaxWidth()) {
             Column(
                 modifier = Modifier.padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                if (uiState.isLoading) {
+                    Text(text = "正在加载记录...", style = MaterialTheme.typography.bodyMedium)
+                    return@Column
+                }
                 TypeSelector(
                     selectedType = uiState.selectedType,
                     onSelected = viewModel::onTypeSelected,
@@ -71,7 +78,13 @@ fun AddTransactionScreen(
                     modifier = Modifier.fillMaxWidth(),
                     enabled = !uiState.isSaving,
                 ) {
-                    Text(if (uiState.isSaving) "保存中..." else "保存")
+                    Text(
+                        if (uiState.isSaving) {
+                            if (uiState.isEditMode) "更新中..." else "保存中..."
+                        } else {
+                            if (uiState.isEditMode) "保存修改" else "保存"
+                        },
+                    )
                 }
                 uiState.message?.let { message ->
                     TextButton(onClick = viewModel::dismissMessage) {

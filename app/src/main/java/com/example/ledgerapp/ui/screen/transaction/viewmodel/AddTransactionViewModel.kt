@@ -1,5 +1,6 @@
 package com.example.ledgerapp.ui.screen.transaction.viewmodel
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.ledgerapp.data.repository.CategoryRepository
@@ -19,14 +20,23 @@ import kotlinx.coroutines.launch
 
 @HiltViewModel
 class AddTransactionViewModel @Inject constructor(
+    savedStateHandle: SavedStateHandle,
     private val categoryRepository: CategoryRepository,
     private val transactionRepository: TransactionRepository,
 ) : ViewModel() {
-    private val _uiState = MutableStateFlow(AddTransactionUiState())
+    private val transactionId: Long? = savedStateHandle.get<Long>("transactionId")
+    private val _uiState = MutableStateFlow(
+        AddTransactionUiState(
+            transactionId = transactionId,
+            isEditMode = transactionId != null,
+            isLoading = transactionId != null,
+        ),
+    )
     val uiState = _uiState.asStateFlow()
 
     init {
         observeCategories()
+        loadExistingTransaction()
     }
 
     fun onTypeSelected(type: String) {
@@ -66,20 +76,57 @@ class AddTransactionViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isSaving = true, message = null) }
 
-            transactionRepository.addTransaction(
-                type = state.selectedType,
-                amountInCents = amountInCents,
-                categoryId = categoryId,
-                note = state.noteInput,
-                occurredAt = System.currentTimeMillis(),
-            )
+            if (state.isEditMode && state.transactionId != null) {
+                transactionRepository.updateTransaction(
+                    transactionId = state.transactionId,
+                    type = state.selectedType,
+                    amountInCents = amountInCents,
+                    categoryId = categoryId,
+                    note = state.noteInput,
+                )
+            } else {
+                transactionRepository.addTransaction(
+                    type = state.selectedType,
+                    amountInCents = amountInCents,
+                    categoryId = categoryId,
+                    note = state.noteInput,
+                    occurredAt = System.currentTimeMillis(),
+                )
+            }
 
             _uiState.update {
                 it.copy(
-                    amountInput = "",
-                    noteInput = "",
+                    amountInput = if (state.isEditMode) it.amountInput else "",
+                    noteInput = if (state.isEditMode) it.noteInput else "",
                     isSaving = false,
-                    message = "已保存",
+                    message = if (state.isEditMode) "已更新" else "已保存",
+                )
+            }
+        }
+    }
+
+    private fun loadExistingTransaction() {
+        val existingTransactionId = transactionId ?: run {
+            _uiState.update { it.copy(isLoading = false) }
+            return
+        }
+
+        viewModelScope.launch {
+            val transaction = transactionRepository.getTransactionById(existingTransactionId)
+            if (transaction == null || transaction.isDeleted) {
+                _uiState.update { it.copy(isLoading = false, message = "未找到这条记录") }
+                return@launch
+            }
+
+            _uiState.update {
+                it.copy(
+                    transactionId = transaction.id,
+                    isEditMode = true,
+                    selectedType = transaction.type,
+                    amountInput = centsToInput(transaction.amountInCents),
+                    noteInput = transaction.note.orEmpty(),
+                    selectedCategoryId = transaction.categoryId,
+                    isLoading = false,
                 )
             }
         }
@@ -122,5 +169,11 @@ class AddTransactionViewModel @Inject constructor(
         } catch (_: ArithmeticException) {
             null
         }
+    }
+
+    private fun centsToInput(amountInCents: Long): String {
+        return BigDecimal.valueOf(amountInCents, 2)
+            .stripTrailingZeros()
+            .toPlainString()
     }
 }

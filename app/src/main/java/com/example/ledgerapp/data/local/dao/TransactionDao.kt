@@ -19,6 +19,9 @@ interface TransactionDao {
     @Update
     suspend fun update(transaction: TransactionEntity)
 
+    @Query("SELECT * FROM transactions WHERE id = :transactionId LIMIT 1")
+    suspend fun getById(transactionId: Long): TransactionEntity?
+
     @Query(
         """
         UPDATE transactions

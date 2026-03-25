@@ -9,7 +9,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.navigation.NavType
 import androidx.navigation.NavDestination.Companion.hierarchy
+import androidx.navigation.navArgument
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -63,9 +65,19 @@ fun LedgerAppRoot() {
             modifier = Modifier.padding(innerPadding),
         ) {
             composable(AppDestination.Home.route) {
-                HomeScreen()
+                HomeScreen(
+                    onEditTransaction = { transactionId ->
+                        navController.navigate(AppDestination.EditTransaction.createRoute(transactionId))
+                    },
+                )
             }
             composable(AppDestination.Add.route) {
+                AddTransactionScreen()
+            }
+            composable(
+                route = AppDestination.EditTransaction.route,
+                arguments = listOf(navArgument("transactionId") { type = NavType.LongType }),
+            ) {
                 AddTransactionScreen()
             }
             composable(AppDestination.Stats.route) {

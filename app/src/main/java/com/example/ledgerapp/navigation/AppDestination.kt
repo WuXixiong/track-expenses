@@ -14,6 +14,9 @@ sealed class AppDestination(
 ) {
     data object Home : AppDestination("home", "首页", Icons.Default.Home)
     data object Add : AppDestination("add", "记账", Icons.Default.AddCircle)
+    data object EditTransaction : AppDestination("editTransaction/{transactionId}", "编辑记账", Icons.Default.AddCircle) {
+        fun createRoute(transactionId: Long): String = "editTransaction/$transactionId"
+    }
     data object Stats : AppDestination("stats", "统计", Icons.Default.BarChart)
     data object Settings : AppDestination("settings", "设置", Icons.Default.Settings)
 }

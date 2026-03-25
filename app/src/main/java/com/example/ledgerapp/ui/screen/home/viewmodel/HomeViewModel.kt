@@ -10,6 +10,7 @@ import com.example.ledgerapp.data.settings.SettingsRepository
 import com.example.ledgerapp.ui.screen.home.model.HomeUiState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
@@ -18,7 +19,7 @@ import kotlinx.coroutines.flow.stateIn
 class HomeViewModel @Inject constructor(
     budgetRepository: BudgetRepository,
     settingsRepository: SettingsRepository,
-    transactionRepository: TransactionRepository,
+    private val transactionRepository: TransactionRepository,
 ) : ViewModel() {
     private val monthWindow = currentMonthWindow()
 
@@ -53,6 +54,12 @@ class HomeViewModel @Inject constructor(
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = HomeUiState(),
     )
+
+    fun deleteTransaction(transactionId: Long) {
+        viewModelScope.launch {
+            transactionRepository.deleteTransaction(transactionId)
+        }
+    }
 }
 
 private fun buildBudgetMessage(

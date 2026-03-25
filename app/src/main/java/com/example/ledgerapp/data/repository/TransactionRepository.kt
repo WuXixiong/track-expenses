@@ -35,6 +35,33 @@ class TransactionRepository @Inject constructor(
         )
     }
 
+    suspend fun getTransactionById(transactionId: Long): TransactionEntity? {
+        return transactionDao.getById(transactionId)
+    }
+
+    suspend fun updateTransaction(
+        transactionId: Long,
+        type: String,
+        amountInCents: Long,
+        categoryId: Long,
+        note: String?,
+    ) {
+        val existing = transactionDao.getById(transactionId) ?: return
+        transactionDao.update(
+            existing.copy(
+                type = type,
+                amountInCents = amountInCents,
+                categoryId = categoryId,
+                note = note?.takeIf { it.isNotBlank() },
+                updatedAt = System.currentTimeMillis(),
+            ),
+        )
+    }
+
+    suspend fun deleteTransaction(transactionId: Long) {
+        transactionDao.softDelete(transactionId, System.currentTimeMillis())
+    }
+
     fun observeRecentTransactions(limit: Int = 20): Flow<List<RecentTransactionItem>> {
         return transactionDao.observeRecentTransactionItems(limit)
     }
