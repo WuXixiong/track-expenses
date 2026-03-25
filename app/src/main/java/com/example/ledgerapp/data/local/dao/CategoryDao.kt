@@ -25,6 +25,24 @@ interface CategoryDao {
     )
     fun observeCategoriesByType(type: String): Flow<List<CategoryEntity>>
 
+    @Query(
+        """
+        SELECT COALESCE(MAX(sort_order), -1)
+        FROM categories
+        WHERE type = :type AND is_deleted = 0
+        """
+    )
+    suspend fun getMaxSortOrder(type: String): Int
+
+    @Query(
+        """
+        UPDATE categories
+        SET is_deleted = 1, updated_at = :updatedAt
+        WHERE id = :categoryId AND is_default = 0
+        """
+    )
+    suspend fun softDelete(categoryId: Long, updatedAt: Long)
+
     @Query("SELECT * FROM categories WHERE id = :categoryId LIMIT 1")
     suspend fun getById(categoryId: Long): CategoryEntity?
 }
