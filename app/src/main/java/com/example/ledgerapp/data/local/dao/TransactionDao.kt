@@ -78,6 +78,17 @@ interface TransactionDao {
     )
         fun observeTotalAmountByType(type: String, startAt: Long, endAtExclusive: Long): Flow<Long>
 
+        @Query(
+                """
+                SELECT COALESCE(SUM(amount_in_cents), 0)
+                FROM transactions
+                WHERE is_deleted = 0
+                    AND type = :type
+                    AND occurred_at >= :startAt AND occurred_at < :endAtExclusive
+                """
+        )
+        suspend fun getTotalAmountByType(type: String, startAt: Long, endAtExclusive: Long): Long
+
     @Query(
         """
         SELECT c.name AS category_name, COALESCE(SUM(t.amount_in_cents), 0) AS total_amount_in_cents
@@ -90,7 +101,7 @@ interface TransactionDao {
         ORDER BY total_amount_in_cents DESC
         """
     )
-        fun observeExpenseSummaryByCategory(monthStart: Long, monthEndExclusive: Long): Flow<List<CategoryExpenseSummary>>
+    fun observeExpenseSummaryByCategory(monthStart: Long, monthEndExclusive: Long): Flow<List<CategoryExpenseSummary>>
 
     @Query(
         """
@@ -106,7 +117,7 @@ interface TransactionDao {
     )
     fun observeDailyExpenseSummary(
         monthStart: Long,
-                monthEndExclusive: Long,
+        monthEndExclusive: Long,
         dayMillis: Long = 86_400_000L,
     ): Flow<List<DailyExpenseSummary>>
 }

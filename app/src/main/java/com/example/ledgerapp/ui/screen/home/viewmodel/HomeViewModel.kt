@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.ledgerapp.common.currentMonthWindow
 import com.example.ledgerapp.common.formatCents
+import com.example.ledgerapp.notification.BudgetReminderScheduler
 import com.example.ledgerapp.data.repository.BudgetRepository
 import com.example.ledgerapp.data.repository.TransactionRepository
 import com.example.ledgerapp.data.settings.SettingsRepository
@@ -19,6 +20,7 @@ import kotlinx.coroutines.flow.stateIn
 class HomeViewModel @Inject constructor(
     budgetRepository: BudgetRepository,
     settingsRepository: SettingsRepository,
+    private val budgetReminderScheduler: BudgetReminderScheduler,
     private val transactionRepository: TransactionRepository,
 ) : ViewModel() {
     private val monthWindow = currentMonthWindow()
@@ -58,6 +60,7 @@ class HomeViewModel @Inject constructor(
     fun deleteTransaction(transactionId: Long) {
         viewModelScope.launch {
             transactionRepository.deleteTransaction(transactionId)
+            budgetReminderScheduler.enqueueImmediateCheck()
         }
     }
 }

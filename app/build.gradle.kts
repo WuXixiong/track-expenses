@@ -71,10 +71,13 @@ dependencies {
 
     implementation("androidx.navigation:navigation-compose:2.8.0")
     implementation("androidx.hilt:hilt-navigation-compose:1.2.0")
+    implementation("androidx.hilt:hilt-work:1.2.0")
     implementation("androidx.datastore:datastore-preferences:1.1.1")
+    implementation("androidx.work:work-runtime-ktx:2.10.1")
 
     implementation("com.google.dagger:hilt-android:2.59.2")
     kapt("com.google.dagger:hilt-compiler:2.59.2")
+    kapt("androidx.hilt:hilt-compiler:1.2.0")
 
     implementation("androidx.room:room-runtime:2.6.1")
     implementation("androidx.room:room-ktx:2.6.1")

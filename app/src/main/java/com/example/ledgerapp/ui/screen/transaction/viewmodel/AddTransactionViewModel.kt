@@ -3,6 +3,7 @@ package com.example.ledgerapp.ui.screen.transaction.viewmodel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.ledgerapp.notification.BudgetReminderScheduler
 import com.example.ledgerapp.data.repository.CategoryRepository
 import com.example.ledgerapp.data.repository.TransactionRepository
 import com.example.ledgerapp.ui.screen.transaction.model.AddTransactionUiState
@@ -21,6 +22,7 @@ import kotlinx.coroutines.launch
 @HiltViewModel
 class AddTransactionViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
+    private val budgetReminderScheduler: BudgetReminderScheduler,
     private val categoryRepository: CategoryRepository,
     private val transactionRepository: TransactionRepository,
 ) : ViewModel() {
@@ -93,6 +95,8 @@ class AddTransactionViewModel @Inject constructor(
                     occurredAt = System.currentTimeMillis(),
                 )
             }
+
+            budgetReminderScheduler.enqueueImmediateCheck()
 
             _uiState.update {
                 it.copy(

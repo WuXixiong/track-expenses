@@ -62,6 +62,10 @@ class TransactionRepository @Inject constructor(
         transactionDao.softDelete(transactionId, System.currentTimeMillis())
     }
 
+    suspend fun getMonthlyExpenseTotal(startAt: Long, endAtExclusive: Long): Long {
+        return transactionDao.getTotalAmountByType(TransactionType.EXPENSE, startAt, endAtExclusive)
+    }
+
     fun observeRecentTransactions(limit: Int = 20): Flow<List<RecentTransactionItem>> {
         return transactionDao.observeRecentTransactionItems(limit)
     }

@@ -14,6 +14,10 @@ class BudgetRepository @Inject constructor(
         return budgetDao.observeBudgetForMonth(monthKey)
     }
 
+    suspend fun getBudgetForMonth(monthKey: String): BudgetEntity? {
+        return budgetDao.getBudgetForMonth(monthKey)
+    }
+
     suspend fun saveBudget(
         monthKey: String,
         amountInCents: Long,

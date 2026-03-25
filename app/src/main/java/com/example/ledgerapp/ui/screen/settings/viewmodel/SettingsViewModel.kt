@@ -4,6 +4,7 @@ import com.example.ledgerapp.common.TransactionType
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.ledgerapp.common.currentMonthWindow
+import com.example.ledgerapp.notification.BudgetReminderScheduler
 import com.example.ledgerapp.data.repository.BudgetRepository
 import com.example.ledgerapp.data.repository.CategoryRepository
 import com.example.ledgerapp.data.settings.SettingsRepository
@@ -24,6 +25,7 @@ import kotlinx.coroutines.launch
 class SettingsViewModel @Inject constructor(
     private val budgetRepository: BudgetRepository,
     private val categoryRepository: CategoryRepository,
+    private val budgetReminderScheduler: BudgetReminderScheduler,
     private val settingsRepository: SettingsRepository,
 ) : ViewModel() {
     private val monthWindow = currentMonthWindow()
@@ -88,6 +90,13 @@ class SettingsViewModel @Inject constructor(
         _uiState.update { it.copy(budgetReminderEnabled = enabled, message = null) }
         viewModelScope.launch {
             settingsRepository.setBudgetReminderEnabled(enabled)
+            if (enabled) {
+                budgetReminderScheduler.schedulePeriodicChecks()
+                budgetReminderScheduler.enqueueImmediateCheck()
+            } else {
+                budgetReminderScheduler.cancelPeriodicChecks()
+                settingsRepository.setBudgetNotificationState("")
+            }
         }
     }
 
@@ -109,6 +118,7 @@ class SettingsViewModel @Inject constructor(
                 amountInCents = amountInCents,
                 warningThresholdPercent = _uiState.value.warningThresholdPercent,
             )
+            budgetReminderScheduler.enqueueImmediateCheck()
             _uiState.update { it.copy(isSaving = false, message = "预算已保存") }
         }
     }
