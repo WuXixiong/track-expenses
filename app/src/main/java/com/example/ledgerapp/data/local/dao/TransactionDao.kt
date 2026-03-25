@@ -9,6 +9,7 @@ import com.example.ledgerapp.data.local.entity.TransactionEntity
 import com.example.ledgerapp.data.local.model.CategoryExpenseSummary
 import com.example.ledgerapp.data.local.model.DailyExpenseSummary
 import com.example.ledgerapp.data.local.model.RecentTransactionItem
+import com.example.ledgerapp.data.local.model.TransactionListItem
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -66,6 +67,28 @@ interface TransactionDao {
         """
     )
     fun observeTransactionsForMonth(monthStart: Long, monthEndExclusive: Long): Flow<List<TransactionEntity>>
+
+    @Query(
+        """
+        SELECT t.id,
+               t.type,
+               t.amount_in_cents,
+               t.note,
+               c.name AS category_name,
+               t.occurred_at
+        FROM transactions t
+        INNER JOIN categories c ON c.id = t.category_id
+        WHERE t.is_deleted = 0
+          AND t.occurred_at >= :startAt AND t.occurred_at < :endAtExclusive
+          AND (:categoryId IS NULL OR t.category_id = :categoryId)
+        ORDER BY t.occurred_at DESC, t.id DESC
+        """
+    )
+    fun observeTransactionItems(
+        startAt: Long,
+        endAtExclusive: Long,
+        categoryId: Long?,
+    ): Flow<List<TransactionListItem>>
 
     @Query(
         """

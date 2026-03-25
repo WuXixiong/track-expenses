@@ -27,6 +27,15 @@ interface CategoryDao {
 
     @Query(
         """
+        SELECT * FROM categories
+        WHERE is_deleted = 0
+        ORDER BY type ASC, sort_order ASC, id ASC
+        """
+    )
+    fun observeAllCategories(): Flow<List<CategoryEntity>>
+
+    @Query(
+        """
         SELECT COALESCE(MAX(sort_order), -1)
         FROM categories
         WHERE type = :type AND is_deleted = 0

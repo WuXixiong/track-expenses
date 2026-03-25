@@ -6,6 +6,7 @@ import com.example.ledgerapp.data.local.entity.TransactionEntity
 import com.example.ledgerapp.data.local.model.CategoryExpenseSummary
 import com.example.ledgerapp.data.local.model.DailyExpenseSummary
 import com.example.ledgerapp.data.local.model.RecentTransactionItem
+import com.example.ledgerapp.data.local.model.TransactionListItem
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
@@ -68,6 +69,14 @@ class TransactionRepository @Inject constructor(
 
     fun observeRecentTransactions(limit: Int = 20): Flow<List<RecentTransactionItem>> {
         return transactionDao.observeRecentTransactionItems(limit)
+    }
+
+    fun observeTransactions(
+        startAt: Long,
+        endAtExclusive: Long,
+        categoryId: Long?,
+    ): Flow<List<TransactionListItem>> {
+        return transactionDao.observeTransactionItems(startAt, endAtExclusive, categoryId)
     }
 
     fun observeMonthlyExpense(startAt: Long, endAtExclusive: Long): Flow<Long> {

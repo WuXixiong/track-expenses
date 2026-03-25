@@ -13,6 +13,7 @@ sealed class AppDestination(
     val icon: ImageVector,
 ) {
     data object Home : AppDestination("home", "首页", Icons.Default.Home)
+    data object Transactions : AppDestination("transactions", "明细", Icons.Default.Home)
     data object Add : AppDestination("add", "记账", Icons.Default.AddCircle)
     data object EditTransaction : AppDestination("editTransaction/{transactionId}", "编辑记账", Icons.Default.AddCircle) {
         fun createRoute(transactionId: Long): String = "editTransaction/$transactionId"

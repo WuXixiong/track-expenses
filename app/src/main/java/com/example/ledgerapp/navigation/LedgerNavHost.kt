@@ -20,6 +20,7 @@ import com.example.ledgerapp.ui.screen.home.HomeScreen
 import com.example.ledgerapp.ui.screen.settings.SettingsScreen
 import com.example.ledgerapp.ui.screen.stats.StatsScreen
 import com.example.ledgerapp.ui.screen.transaction.AddTransactionScreen
+import com.example.ledgerapp.ui.screen.transactions.TransactionsScreen
 
 @Composable
 fun LedgerAppRoot() {
@@ -66,6 +67,16 @@ fun LedgerAppRoot() {
         ) {
             composable(AppDestination.Home.route) {
                 HomeScreen(
+                    onViewAllTransactions = {
+                        navController.navigate(AppDestination.Transactions.route)
+                    },
+                    onEditTransaction = { transactionId ->
+                        navController.navigate(AppDestination.EditTransaction.createRoute(transactionId))
+                    },
+                )
+            }
+            composable(AppDestination.Transactions.route) {
+                TransactionsScreen(
                     onEditTransaction = { transactionId ->
                         navController.navigate(AppDestination.EditTransaction.createRoute(transactionId))
                     },

@@ -10,8 +10,12 @@ data class MonthWindow(
 )
 
 fun currentMonthWindow(zoneId: ZoneId = ZoneId.systemDefault()): MonthWindow {
+    return monthWindow(0, zoneId)
+}
+
+fun monthWindow(offsetMonths: Int, zoneId: ZoneId = ZoneId.systemDefault()): MonthWindow {
     val today = LocalDate.now(zoneId)
-    val monthStart = today.withDayOfMonth(1)
+    val monthStart = today.withDayOfMonth(1).plusMonths(offsetMonths.toLong())
     val nextMonthStart = monthStart.plusMonths(1)
 
     return MonthWindow(

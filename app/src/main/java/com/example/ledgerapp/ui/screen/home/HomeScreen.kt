@@ -29,6 +29,7 @@ import java.util.Locale
 
 @Composable
 fun HomeScreen(
+    onViewAllTransactions: () -> Unit,
     onEditTransaction: (Long) -> Unit,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
@@ -63,10 +64,18 @@ fun HomeScreen(
             )
         }
         item {
-            Text(
-                text = "最近记账",
-                style = MaterialTheme.typography.titleMedium,
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    text = "最近记账",
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                TextButton(onClick = onViewAllTransactions) {
+                    Text("查看全部")
+                }
+            }
         }
         if (uiState.recentTransactions.isEmpty()) {
             item {
